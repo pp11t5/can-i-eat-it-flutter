@@ -57,15 +57,19 @@ class _TermsDetailScreenState extends State<TermsDetailScreen> {
     super.initState();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      // 화면을 닫은 뒤에도 웹뷰 콜백이 올 수 있어 mounted를 먼저 확인한다.
       ..setNavigationDelegate(
         NavigationDelegate(
           onProgress: (progress) {
+            if (!mounted) return;
             setState(() => _progress = progress / 100);
           },
           onPageStarted: (_) {
+            if (!mounted) return;
             setState(() => _progress = 0);
           },
           onPageFinished: (_) {
+            if (!mounted) return;
             setState(() => _progress = 1);
             _controller.runJavaScript(_hideNotionBannerJs);
           },
