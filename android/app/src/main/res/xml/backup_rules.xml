@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 이하 자동 백업 규칙.
+  Keystore 키는 백업되지 않으므로, 그 키로 암호화한 저장소를 복원하면 복호화에 실패한다.
+  토큰 저장소(canieatit_auth)와 flutter_secure_storage 파일은 백업에서 제외한다.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="canieatit_auth.xml"/>
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml"/>
+</full-backup-content>
