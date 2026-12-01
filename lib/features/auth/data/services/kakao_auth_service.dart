@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 
 /// 카카오톡·브라우저 닫기와 동의 화면 취소를 같은 사용자 취소로 처리한다.
@@ -37,16 +40,65 @@ class KakaoAuthResult {
   final String? nickname;
 }
 
+/// 카카오톡 인증 화면이 결과 없이 버려졌는지 감지한다 (#271).
+abstract interface class TalkAuthAbandonWatcher {
+  /// 버려진 인증을 감지하면 완료된다. [until]이 완료되면 감시를 멈춘다.
+  Future<void> abandoned({required Future<void> until});
+}
+
+/// Android: 앱이 다시 앞으로 왔을 때 남은 SDK 인증 태스크를 닫고, 닫았으면 완료한다.
+///
+/// MainActivity와 SDK의 TalkAuthCodeActivity가 다른 태스크라서, 카카오톡에서
+/// 홈·최근 앱으로 돌아오면 SDK 호출이 끝나지 않는다. 정상 완료 시에는 SDK가
+/// 인증 태스크를 먼저 지우므로 닫을 태스크가 없다.
+class AppResumeTalkAuthAbandonWatcher implements TalkAuthAbandonWatcher {
+  const AppResumeTalkAuthAbandonWatcher();
+
+  static const _channel = MethodChannel('canieatit/kakao_auth');
+
+  /// 복귀 직후 SDK가 정상 결과로 태스크를 정리할 시간.
+  static const _settleDelay = Duration(milliseconds: 500);
+
+  @override
+  Future<void> abandoned({required Future<void> until}) {
+    final detected = Completer<void>();
+    if (defaultTargetPlatform != TargetPlatform.android) return detected.future;
+
+    var stopped = false;
+    final listener = AppLifecycleListener(
+      onResume: () async {
+        await Future<void>.delayed(_settleDelay);
+        if (stopped || detected.isCompleted) return;
+        final closed = await _channel
+            .invokeMethod<bool>('closeAbandonedTalkAuth')
+            .catchError((Object _) => false);
+        if (closed == true && !stopped && !detected.isCompleted) {
+          detected.complete();
+        }
+      },
+    );
+    until.whenComplete(() {
+      stopped = true;
+      listener.dispose();
+    });
+    return detected.future;
+  }
+}
+
 /// 실 카카오 SDK 구현.
 class KakaoAuthServiceImpl implements KakaoAuthService {
   KakaoAuthServiceImpl({
     UserApi? userApi,
     Future<bool> Function()? isTalkInstalled,
+    TalkAuthAbandonWatcher? talkAuthAbandonWatcher,
   })  : _userApi = userApi ?? UserApi.instance,
-        _isTalkInstalled = isTalkInstalled ?? isKakaoTalkInstalled;
+        _isTalkInstalled = isTalkInstalled ?? isKakaoTalkInstalled,
+        _abandonWatcher =
+            talkAuthAbandonWatcher ?? const AppResumeTalkAuthAbandonWatcher();
 
   final UserApi _userApi;
   final Future<bool> Function() _isTalkInstalled;
+  final TalkAuthAbandonWatcher _abandonWatcher;
 
   Future<OAuthToken> _login({required bool useKakaoAccount}) async {
     if (useKakaoAccount) {
@@ -54,7 +106,7 @@ class KakaoAuthServiceImpl implements KakaoAuthService {
     }
     if (await _isTalkInstalled()) {
       try {
-        return await _userApi.loginWithKakaoTalk();
+        return await _loginWithTalk();
       } catch (error) {
         if (isKakaoSignInCancelled(error)) {
           rethrow;
@@ -63,6 +115,27 @@ class KakaoAuthServiceImpl implements KakaoAuthService {
       }
     }
     return _userApi.loginWithKakaoAccount();
+  }
+
+  /// 카카오톡 인증 화면이 버려지면 SDK 결과를 기다리지 않고 사용자 취소로 끝낸다.
+  Future<OAuthToken> _loginWithTalk() async {
+    final finished = Completer<void>();
+    try {
+      return await Future.any([
+        _userApi.loginWithKakaoTalk(),
+        _abandonWatcher.abandoned(until: finished.future).then<OAuthToken>(
+          (_) {
+            _debugLog('카카오톡 인증 화면 이탈: 취소로 처리');
+            throw PlatformException(
+              code: 'CANCELED',
+              message: 'KakaoTalk auth abandoned',
+            );
+          },
+        ),
+      ]);
+    } finally {
+      finished.complete();
+    }
   }
 
   @override
