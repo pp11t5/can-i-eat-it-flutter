@@ -191,9 +191,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
         backgroundColor: AppColors.scaffoldBackground,
         appBar: AppBar(
           backgroundColor: AppColors.surface,
-          surfaceTintColor: AppColors.surface,
           elevation: 0,
-          scrolledUnderElevation: 0,
           toolbarHeight: 76,
           centerTitle: true,
           leadingWidth: 64,
