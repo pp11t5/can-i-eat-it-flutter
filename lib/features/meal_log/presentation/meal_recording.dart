@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import 'package:can_i_eat_it/app/widgets/app_toast.dart';
 import 'package:can_i_eat_it/core/analytics/analytics_event.dart';
 import 'package:can_i_eat_it/core/analytics/analytics_providers.dart';
 import 'package:can_i_eat_it/core/analytics/funnel_once_store.dart';
+import 'package:can_i_eat_it/features/app_review/data/app_review_providers.dart';
 import 'package:can_i_eat_it/features/food_check/domain/entities/eat_verdict.dart';
 import 'package:can_i_eat_it/features/food_check/presentation/models/verdict_args.dart';
 import 'package:can_i_eat_it/features/food_check/presentation/providers/add_to_diet_handler_provider.dart';
@@ -105,6 +108,9 @@ AddToDietHandler makeHandlerFromRef(Ref ref) {
           router.pop();
         }
       }
+
+      // 화면 정리가 끝난 뒤 요청해야 리뷰 창이 닫히는 모달 위에 뜨지 않는다.
+      if (isNewMeal) unawaited(requestAppReviewAfterMealRecorded(ref));
     } catch (_) {
       if (!saved) await logFailure('request_failed');
       if (context.mounted) {
