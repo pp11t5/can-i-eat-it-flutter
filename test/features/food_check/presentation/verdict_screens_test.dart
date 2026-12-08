@@ -448,4 +448,43 @@ void main() {
       expect(find.text('디카페인 커피'), findsOneWidget);
     });
   });
+
+  group('VerdictResultScreen — 하단 여백 (#283)', () {
+    testWidgets('끝까지 스크롤하면 근거 링크가 하단 고정 영역에 가려지지 않는다', (tester) async {
+      // 3버튼 내비게이션 바(48)가 있는 edge-to-edge 기기를 흉내 낸다.
+      tester.view.physicalSize = const Size(375, 600);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(bottom: 48);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+      addTearDown(tester.view.reset);
+
+      final verdict = EatVerdict.caution(foodName: '된장찌개');
+      await tester.pumpWidget(
+        _wrap(VerdictResultScreen(verdict: verdict, onRetry: () {})),
+      );
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -5000),
+      );
+      await tester.pumpAndSettle();
+
+      // 하단 고정 영역은 페이드 그라데이션부터 시작한다. 링크가 그 위에
+      // 있어야 흐려지거나 가려지지 않는다.
+      final overlay = find.ancestor(
+        of: find.byType(MedicalDisclaimer),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).gradient != null,
+        ),
+      );
+      expect(overlay, findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.byType(MedicalSourcesLink)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(overlay).dy),
+      );
+    });
+  });
 }

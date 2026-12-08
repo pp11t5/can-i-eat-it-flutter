@@ -147,4 +147,26 @@ void main() {
     expect(chevronIn('탄산음료'), findsOneWidget);
     expect(chevronIn('양파·마늘 · 정제 밀가루'), findsNothing);
   });
+
+  testWidgets('끝까지 스크롤하면 마지막 문구가 내비게이션 바 위에 보인다 (#283)', (tester) async {
+    // 3버튼 내비게이션 바(48)가 있는 edge-to-edge 기기를 흉내 낸다.
+    tester.view.physicalSize = const Size(375, 600);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(subject());
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -5000),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getBottomLeft(find.text(MedicalSourcesCatalog.lastReviewed)).dy,
+      lessThanOrEqualTo(600 - 48),
+    );
+  });
 }
