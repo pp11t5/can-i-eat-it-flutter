@@ -239,4 +239,28 @@ class ApiEndpoints {
 
   /// `GET /foods/categories`
   static const String foodCategories = '/foods/categories';
+
+  // ---------------------------------------------------------------------------
+  // Inquiry (의견 보내기)
+  // ---------------------------------------------------------------------------
+
+  /// `POST /inquiries/feature` — 기능 제안 접수.
+  static const String inquiryFeature = '/inquiries/feature';
+
+  /// `POST /inquiries/bug` — 오류 신고 접수 (사진 업로드 세션 ID 최대 3개).
+  static const String inquiryBug = '/inquiries/bug';
+
+  /// `POST /inquiries/other` — 기타 문의 접수.
+  static const String inquiryOther = '/inquiries/other';
+
+  /// `POST /inquiries/images/presign` — 사진 업로드 URL 발급.
+  static const String inquiryImagePresign = '/inquiries/images/presign';
+
+  /// 사진 업로드 완료 경로 템플릿. [inquiryImageComplete] 로 치환.
+  static const String _inquiryImageCompleteTemplate =
+      '/inquiries/images/{sessionId}/complete';
+
+  /// `POST /inquiries/images/{sessionId}/complete`
+  static String inquiryImageComplete(int sessionId) =>
+      _inquiryImageCompleteTemplate.replaceFirst('{sessionId}', '$sessionId');
 }

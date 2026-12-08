@@ -16,6 +16,7 @@ import 'package:can_i_eat_it/core/config/terms_catalog.dart';
 import 'package:can_i_eat_it/features/auth/domain/entities/auth_session.dart';
 import 'package:can_i_eat_it/features/auth/presentation/providers/auth_providers.dart';
 import 'package:can_i_eat_it/features/auth/presentation/screens/terms_detail_screen.dart';
+import 'package:can_i_eat_it/features/feedback/presentation/screens/feedback_screen.dart';
 import 'package:can_i_eat_it/features/food_dictionary/presentation/controllers/dictionary_list_controller.dart';
 import 'package:can_i_eat_it/features/health_profile/data/health_profile_providers.dart';
 import 'package:can_i_eat_it/features/health_profile/domain/entities/health_profile.dart';
@@ -603,7 +604,7 @@ class _SettingsSection extends ConsumerWidget {
 
 // ---------------------------------------------------------------------------
 // 약관 섹션 (Figma: padding 24 · 행 사이 24+24=48 · radius 16)
-// - 서비스 이용약관 / 개인정보 처리방침 / 의학 정보 출처
+// - 의견 보내기 / 서비스 이용약관 / 개인정보 처리방침 / 의학 정보 출처
 // ---------------------------------------------------------------------------
 
 class _TermsSection extends StatelessWidget {
@@ -625,6 +626,11 @@ class _TermsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _TermsRow(
+            label: '의견 보내기',
+            onTap: () => context.push(FeedbackScreen.routePath),
+          ),
+          const _RowDivider(),
           // rootNavigator: 바텀 탭 셸 위로 올려 탭바가 가리지 않게 한다.
           _TermsRow(
             label: _tosTitle,
@@ -637,15 +643,7 @@ class _TermsSection extends StatelessWidget {
               ),
             ),
           ),
-          // 행 사이 24 + 구분선 + 24 (= 48)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.sectionGap),
-            child: Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.divider,
-            ),
-          ),
+          const _RowDivider(),
           _TermsRow(
             label: _privacyTitle,
             onTap: () => Navigator.of(context, rootNavigator: true).push(
@@ -657,20 +655,26 @@ class _TermsSection extends StatelessWidget {
               ),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.sectionGap),
-            child: Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.divider,
-            ),
-          ),
+          const _RowDivider(),
           _TermsRow(
             label: '의학 정보 출처',
             onTap: () => context.push(MedicalSourcesLink.routePath),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 약관·내 계정 섹션의 행 사이 구분선 — 행 사이 24 + 구분선 + 24 (= 48).
+class _RowDivider extends StatelessWidget {
+  const _RowDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: AppSpacing.sectionGap),
+      child: Divider(height: 1, thickness: 1, color: AppColors.divider),
     );
   }
 }
@@ -740,15 +744,7 @@ class _AccountSection extends ConsumerWidget {
               ),
             ),
           ),
-          // 행 사이 24 + 구분선 + 24 (= 48)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.sectionGap),
-            child: Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.divider,
-            ),
-          ),
+          const _RowDivider(),
           InkWell(
             onTap: () => context.push('/mypage/withdraw'),
             child: Text(

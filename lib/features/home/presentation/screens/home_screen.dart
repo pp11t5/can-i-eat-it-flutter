@@ -12,6 +12,7 @@ import 'package:can_i_eat_it/app/theme/app_text_styles.dart';
 import 'package:can_i_eat_it/app/widgets/category_icon.dart';
 import 'package:can_i_eat_it/core/push/fcm_providers.dart';
 import 'package:can_i_eat_it/core/utils/kst_time.dart';
+import 'package:can_i_eat_it/features/feedback/presentation/feedback_home_guide.dart';
 import 'package:can_i_eat_it/features/home/data/home_providers.dart';
 import 'package:can_i_eat_it/features/home/domain/entities/recent_meal.dart';
 import 'package:can_i_eat_it/features/home/domain/entities/user_streak.dart';
@@ -36,8 +37,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(ref.read(fcmLifecycleProvider).registerCurrentToken());
+      unawaited(_onFirstFrame());
     });
+  }
+
+  Future<void> _onFirstFrame() async {
+    // 푸시 권한 팝업이 닫힌 뒤에 의견 보내기 안내를 띄운다.
+    await ref.read(fcmLifecycleProvider).registerCurrentToken();
+    if (!mounted) return;
+    await showFeedbackGuideOnce(context, ref);
   }
 
   @override

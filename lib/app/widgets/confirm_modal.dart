@@ -7,6 +7,15 @@ import 'package:can_i_eat_it/app/theme/app_text_styles.dart';
 /// [showConfirmModal] 사용자가 선택한 액션.
 enum ConfirmModalAction { primary, secondary }
 
+/// [showConfirmModal] 버튼 배치.
+enum ConfirmModalLayout {
+  /// 채움 primary 위, 텍스트 secondary 아래 (기본).
+  stacked,
+
+  /// 회색 채움 secondary 왼쪽, 채움 primary 오른쪽.
+  horizontal,
+}
+
 /// 공용 확인 모달 (Figma ModalCard #365:2465 정합).
 ///
 /// - 모달카드: 배경 white, radius 16, 패딩 24/24/16, bg white.
@@ -19,6 +28,9 @@ enum ConfirmModalAction { primary, secondary }
 /// 호출부가 `primaryLabel`/`secondaryLabel`과 반환된 [ConfirmModalAction]을
 /// 명시적으로 매핑해야 한다.
 ///
+/// [secondaryLabel]이 null이면 primary 버튼 하나만 둔다. [layout]은 두 버튼의
+/// 배치이며 기본값은 [ConfirmModalLayout.stacked].
+///
 /// barrierDismissible 기본값 false — 외부 탭·뒤로가기로 닫히지 않으며
 /// 명시적 선택을 강제한다.
 Future<ConfirmModalAction?> showConfirmModal(
@@ -29,8 +41,9 @@ Future<ConfirmModalAction?> showConfirmModal(
   TextStyle? bodyStyle,
   required String primaryLabel,
   required Color primaryColor,
-  required String secondaryLabel,
+  String? secondaryLabel,
   Color? secondaryColor,
+  ConfirmModalLayout layout = ConfirmModalLayout.stacked,
   bool barrierDismissible = false,
 }) {
   return showDialog<ConfirmModalAction>(
@@ -45,6 +58,7 @@ Future<ConfirmModalAction?> showConfirmModal(
       primaryColor: primaryColor,
       secondaryLabel: secondaryLabel,
       secondaryColor: secondaryColor,
+      layout: layout,
     ),
   );
 }
@@ -59,6 +73,7 @@ class _ConfirmModal extends StatelessWidget {
     required this.primaryColor,
     required this.secondaryLabel,
     this.secondaryColor,
+    required this.layout,
   });
 
   final String title;
@@ -67,8 +82,9 @@ class _ConfirmModal extends StatelessWidget {
   final TextStyle? bodyStyle;
   final String primaryLabel;
   final Color primaryColor;
-  final String secondaryLabel;
+  final String? secondaryLabel;
   final Color? secondaryColor;
+  final ConfirmModalLayout layout;
 
   @override
   Widget build(BuildContext context) {
@@ -110,37 +126,68 @@ class _ConfirmModal extends StatelessWidget {
               ),
             ],
             const SizedBox(height: AppSpacing.sectionGap),
-            // 버튼 그룹 (gap 8).
-            _PrimaryCta(
-              label: primaryLabel,
-              color: primaryColor,
-              onTap: () =>
-                  Navigator.of(context).pop(ConfirmModalAction.primary),
-            ),
-            const SizedBox(height: AppSpacing.itemGap),
-            _SecondaryCta(
-              label: secondaryLabel,
-              color: secondaryColor,
-              onTap: () =>
-                  Navigator.of(context).pop(ConfirmModalAction.secondary),
-            ),
+            _buildButtons(context),
           ],
         ),
       ),
     );
   }
+
+  /// 버튼 그룹 (gap 8).
+  Widget _buildButtons(BuildContext context) {
+    void pop(ConfirmModalAction action) => Navigator.of(context).pop(action);
+
+    final primary = _PrimaryCta(
+      label: primaryLabel,
+      color: primaryColor,
+      onTap: () => pop(ConfirmModalAction.primary),
+    );
+    final secondaryLabel = this.secondaryLabel;
+    if (secondaryLabel == null) return primary;
+
+    return switch (layout) {
+      ConfirmModalLayout.stacked => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            primary,
+            const SizedBox(height: AppSpacing.itemGap),
+            _SecondaryCta(
+              label: secondaryLabel,
+              color: secondaryColor,
+              onTap: () => pop(ConfirmModalAction.secondary),
+            ),
+          ],
+        ),
+      ConfirmModalLayout.horizontal => Row(
+          children: [
+            Expanded(
+              child: _PrimaryCta(
+                label: secondaryLabel,
+                color: AppColors.border,
+                textColor: secondaryColor ?? AppColors.textSecondary,
+                onTap: () => pop(ConfirmModalAction.secondary),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.itemGap),
+            Expanded(child: primary),
+          ],
+        ),
+    };
+  }
 }
 
-/// 채움 버튼(primary) — 색은 호출부가 지정.
+/// 채움 버튼 — 배경색은 호출부가 지정. 글자색 기본값은 onPrimary(흰색).
 class _PrimaryCta extends StatelessWidget {
   const _PrimaryCta({
     required this.label,
     required this.color,
+    this.textColor = AppColors.onPrimary,
     required this.onTap,
   });
 
   final String label;
   final Color color;
+  final Color textColor;
   final VoidCallback onTap;
 
   @override
@@ -156,9 +203,7 @@ class _PrimaryCta extends StatelessWidget {
           child: Center(
             child: Text(
               label,
-              style: AppTextStyles.body1Bold.copyWith(
-                color: AppColors.onPrimary,
-              ),
+              style: AppTextStyles.body1Bold.copyWith(color: textColor),
             ),
           ),
         ),
