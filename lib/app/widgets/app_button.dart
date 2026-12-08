@@ -14,6 +14,9 @@ enum AppButtonVariant {
 
   /// 회색 채움 보조 버튼 (배경 border, 텍스트 textSecondary).
   tertiary,
+
+  /// 빨강 채움 삭제 버튼 (배경 danger, 텍스트 onPrimary).
+  danger,
 }
 
 /// 앱 공용 CTA 버튼.
@@ -21,7 +24,7 @@ enum AppButtonVariant {
 /// - [label]: 버튼 텍스트 (필수).
 /// - [onPressed]: null 전달 시 disabled 상태.
 /// - [variant]: [AppButtonVariant.primary] (기본), [AppButtonVariant.secondary],
-///   [AppButtonVariant.tertiary].
+///   [AppButtonVariant.tertiary], [AppButtonVariant.danger].
 /// - [isExpanded]: true이면 가로 전체 확장. false이면 내용에 맞는 너비.
 /// - [width]: 명시적 너비. [isExpanded]보다 우선 적용되지 않음(expanded가 우선).
 /// - [height]: 고정 높이(텍스트는 세로 가운데). null 이면 패딩 기반 높이.
@@ -71,6 +74,17 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
   }) : variant = AppButtonVariant.tertiary;
 
+  /// 빨강 채움 삭제 버튼 (편의 생성자).
+  const AppButton.danger({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isExpanded = false,
+    this.width,
+    this.height,
+    this.isLoading = false,
+  }) : variant = AppButtonVariant.danger;
+
   final String label;
   final VoidCallback? onPressed;
   final AppButtonVariant variant;
@@ -91,6 +105,8 @@ class AppButton extends StatelessWidget {
       AppButtonVariant.secondary => _buildSecondary(),
       AppButtonVariant.tertiary =>
         _buildFilled(AppColors.border, AppColors.textSecondary),
+      AppButtonVariant.danger =>
+        _buildFilled(AppColors.danger, AppColors.onPrimary),
     };
 
     if (isExpanded) {
