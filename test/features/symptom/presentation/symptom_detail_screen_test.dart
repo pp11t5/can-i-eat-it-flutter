@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:can_i_eat_it/app/theme/app_theme.dart';
+import 'package:can_i_eat_it/core/utils/kst_time.dart';
 import 'package:can_i_eat_it/features/meal_log/data/meal_log_providers.dart';
 import 'package:can_i_eat_it/features/meal_log/domain/entities/meal_entities.dart';
 import 'package:can_i_eat_it/features/meal_log/domain/entities/symptom_state.dart';
@@ -12,6 +13,7 @@ import 'package:can_i_eat_it/features/symptom/data/symptom_providers.dart';
 import 'package:can_i_eat_it/features/symptom/domain/entities/symptom.dart';
 import 'package:can_i_eat_it/features/symptom/domain/repositories/symptom_repository.dart';
 import 'package:can_i_eat_it/features/symptom/presentation/screens/symptom_detail_screen.dart';
+import 'package:can_i_eat_it/features/symptom/presentation/screens/symptom_meal_pick_screen.dart';
 
 // ---------------------------------------------------------------------------
 // 목 저장소
@@ -21,11 +23,14 @@ class _MockSymptomRepository implements SymptomRepository {
   _MockSymptomRepository({
     required this.symptom,
     List<Symptom>? detailResponses,
+    this.failUpdate = false,
   }) : _detailResponses = detailResponses ?? [symptom];
 
   final Symptom symptom;
   final List<Symptom> _detailResponses;
+  final bool failUpdate;
   final List<String> deletedIds = [];
+  final List<(String, SymptomDraft)> updates = [];
   int detailCallCount = 0;
 
   @override
@@ -44,8 +49,10 @@ class _MockSymptomRepository implements SymptomRepository {
       throw UnimplementedError();
 
   @override
-  Future<void> update(String symptomId, SymptomDraft draft) async =>
-      throw UnimplementedError();
+  Future<void> update(String symptomId, SymptomDraft draft) async {
+    if (failUpdate) throw Exception('update failed');
+    updates.add((symptomId, draft));
+  }
 
   @override
   Future<void> updateMemo(String symptomId, String? memo) async =>
@@ -54,7 +61,18 @@ class _MockSymptomRepository implements SymptomRepository {
 
 class _MockMealRepository implements MealRepository {
   @override
-  Future<List<MealCandidatesDay>> candidates() async => [];
+  Future<List<MealCandidatesDay>> candidates() async => const [
+        MealCandidatesDay(
+          date: '2026-06-17',
+          meals: [
+            MealCandidate(
+              mealRecordId: 'record-002',
+              representativeFoodName: '비빔밥',
+              eatenAt: '2026-06-17T12:00:00+09:00',
+            ),
+          ],
+        ),
+      ];
 
   @override
   Future<MealRecord> mealDetail(String mealRecordId) async =>
@@ -140,6 +158,17 @@ const _symptomNoMealNoAnalysis = Symptom(
   analysisItems: [],
 );
 
+const _symptomNoMealWithMemo = Symptom(
+  symptomId: 'symptom-002',
+  symptomState: SymptomState.uncomfortable,
+  stateTitle: '조금 불편해요',
+  symptomTypes: [SymptomType.acidReflux],
+  occurredAt: _kOccurredAt,
+  linkedMeal: null,
+  memo: '점심 이후 속쓰림',
+  analysisItems: [],
+);
+
 // ---------------------------------------------------------------------------
 // 헬퍼
 // ---------------------------------------------------------------------------
@@ -149,21 +178,13 @@ const _symptomNoMealNoAnalysis = Symptom(
 GoRouter _testRouter({
   required String symptomId,
   int? afterMealMinutes,
-  bool? symptomRecordResult,
 }) =>
     GoRouter(
       initialLocation: '/symptom/$symptomId',
       routes: [
         GoRoute(
           path: '/symptom/record',
-          builder: (context, _) => Scaffold(
-            body: symptomRecordResult == null
-                ? const Text('write-stub')
-                : TextButton(
-                    onPressed: () => context.pop(symptomRecordResult),
-                    child: const Text('complete-record-stub'),
-                  ),
-          ),
+          builder: (_, __) => const Scaffold(body: Text('write-stub')),
         ),
         GoRoute(
           path: '/symptom/:symptomId',
@@ -182,7 +203,6 @@ Widget _wrap({
   required Symptom symptom,
   required String symptomId,
   int? afterMealMinutes,
-  bool? symptomRecordResult,
   _MockSymptomRepository? repository,
   List<Override> extraOverrides = const [],
 }) {
@@ -200,7 +220,6 @@ Widget _wrap({
       routerConfig: _testRouter(
         symptomId: symptomId,
         afterMealMinutes: afterMealMinutes,
-        symptomRecordResult: symptomRecordResult,
       ),
     ),
   );
@@ -377,7 +396,7 @@ void main() {
       expect(find.text('AI 맞춤 분석이에요'), findsNothing);
     });
 
-    testWidgets('음식 연결하기 탭 → 증상 기록 작성 화면으로 이동', (tester) async {
+    testWidgets('음식 연결하기 탭 → 원인 식사 화면으로 이동', (tester) async {
       await tester.pumpWidget(
         _wrap(
           symptom: _symptomNoMealNoAnalysis,
@@ -389,15 +408,16 @@ void main() {
       await tester.tap(find.text('음식 연결하기'));
       await tester.pumpAndSettle();
 
-      expect(find.text('write-stub'), findsOneWidget);
+      expect(find.byType(SymptomMealPickScreen), findsOneWidget);
+      expect(find.text('write-stub'), findsNothing);
     });
 
-    testWidgets('음식 연결 저장 성공 후 최신 연결 음식을 다시 표시', (tester) async {
+    testWidgets('식사를 고르면 연결 식사만 바꿔 저장하고 상세를 다시 표시', (tester) async {
       const updatedSymptom = Symptom(
         symptomId: 'symptom-002',
-        symptomState: SymptomState.good,
-        stateTitle: '컨디션이 좋아요',
-        symptomTypes: [],
+        symptomState: SymptomState.uncomfortable,
+        stateTitle: '조금 불편해요',
+        symptomTypes: [SymptomType.acidReflux],
         occurredAt: _kOccurredAt,
         linkedMeal: SymptomLinkedMeal(
           mealRecordId: 'record-002',
@@ -409,17 +429,17 @@ void main() {
             ),
           ],
         ),
+        memo: '점심 이후 속쓰림',
         analysisItems: [],
       );
       final repo = _MockSymptomRepository(
-        symptom: _symptomNoMealNoAnalysis,
-        detailResponses: [_symptomNoMealNoAnalysis, updatedSymptom],
+        symptom: _symptomNoMealWithMemo,
+        detailResponses: [_symptomNoMealWithMemo, updatedSymptom],
       );
       await tester.pumpWidget(
         _wrap(
-          symptom: _symptomNoMealNoAnalysis,
+          symptom: _symptomNoMealWithMemo,
           symptomId: 'symptom-002',
-          symptomRecordResult: true,
           repository: repo,
         ),
       );
@@ -427,21 +447,32 @@ void main() {
 
       await tester.tap(find.text('음식 연결하기'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('complete-record-stub'));
+      await tester.tap(find.text('비빔밥'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('확인'));
       await tester.pumpAndSettle();
 
+      expect(repo.updates, hasLength(1));
+      final (id, draft) = repo.updates.single;
+      expect(id, 'symptom-002');
+      expect(draft.mealRecordId, 'record-002');
+      expect(draft.symptomState, SymptomState.uncomfortable);
+      expect(draft.symptomTypes, [SymptomType.acidReflux]);
+      expect(draft.occurredAt, parseKst(_kOccurredAt));
+      expect(draft.memo, '점심 이후 속쓰림');
+
+      expect(find.byType(SymptomMealPickScreen), findsNothing);
       expect(repo.detailCallCount, 2);
       expect(find.text('비빔밥'), findsOneWidget);
       expect(find.text('연결된 음식이 없어요'), findsNothing);
     });
 
-    testWidgets('음식 연결을 저장하지 않으면 상세를 다시 조회하지 않음', (tester) async {
+    testWidgets('"선택 안 할래요"로 확인하면 저장하지 않음', (tester) async {
       final repo = _MockSymptomRepository(symptom: _symptomNoMealNoAnalysis);
       await tester.pumpWidget(
         _wrap(
           symptom: _symptomNoMealNoAnalysis,
           symptomId: 'symptom-002',
-          symptomRecordResult: false,
           repository: repo,
         ),
       );
@@ -449,9 +480,62 @@ void main() {
 
       await tester.tap(find.text('음식 연결하기'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('complete-record-stub'));
+      await tester.tap(find.text('확인'));
       await tester.pumpAndSettle();
 
+      expect(repo.updates, isEmpty);
+      expect(repo.detailCallCount, 1);
+      expect(find.text('연결된 음식이 없어요'), findsOneWidget);
+    });
+
+    testWidgets('뒤로 가기로 나오면 저장하지 않음', (tester) async {
+      final repo = _MockSymptomRepository(symptom: _symptomNoMealNoAnalysis);
+      await tester.pumpWidget(
+        _wrap(
+          symptom: _symptomNoMealNoAnalysis,
+          symptomId: 'symptom-002',
+          repository: repo,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('음식 연결하기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('뒤로'));
+      await tester.pumpAndSettle();
+
+      expect(repo.updates, isEmpty);
+      expect(repo.detailCallCount, 1);
+      expect(find.text('연결된 음식이 없어요'), findsOneWidget);
+    });
+
+    testWidgets('음식 연결 저장 실패 시 토스트를 띄우고 상세를 다시 조회하지 않음',
+        (tester) async {
+      final repo = _MockSymptomRepository(
+        symptom: _symptomNoMealNoAnalysis,
+        failUpdate: true,
+      );
+      await tester.pumpWidget(
+        _wrap(
+          symptom: _symptomNoMealNoAnalysis,
+          symptomId: 'symptom-002',
+          repository: repo,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('음식 연결하기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('비빔밥'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('확인'));
+      await tester.pump();
+
+      expect(find.text('음식을 연결하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      // 토스트 등장 애니메이션 후 시작되는 2.5s 타이머까지 흘려보낸다.
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
       expect(repo.detailCallCount, 1);
       expect(find.text('연결된 음식이 없어요'), findsOneWidget);
     });
