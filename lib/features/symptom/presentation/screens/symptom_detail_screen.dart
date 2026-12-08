@@ -22,6 +22,8 @@ import 'package:can_i_eat_it/features/meal_log/data/meal_log_providers.dart';
 import 'package:can_i_eat_it/features/meal_log/domain/entities/symptom_state.dart';
 import 'package:can_i_eat_it/features/symptom/domain/entities/symptom.dart';
 import 'package:can_i_eat_it/features/symptom/presentation/providers/symptom_detail_controller.dart';
+import 'package:can_i_eat_it/features/symptom/presentation/providers/symptom_write_controller.dart';
+import 'package:can_i_eat_it/features/symptom/presentation/screens/symptom_meal_pick_screen.dart';
 import 'package:can_i_eat_it/features/symptom/presentation/widgets/mood_face.dart';
 
 // ---------------------------------------------------------------------------
@@ -80,6 +82,43 @@ class SymptomDetailScreen extends ConsumerWidget {
   }
 
   // -------------------------------------------------------------------------
+  // 음식 연결
+  // -------------------------------------------------------------------------
+
+  /// 원인 식사 화면에서 고른 식사를 연결한다. 나머지 증상 값은 그대로 둔다.
+  Future<void> _linkMeal(
+    BuildContext context,
+    WidgetRef ref,
+    Symptom symptom,
+  ) async {
+    final result = await Navigator.of(context).push<MealPickResult?>(
+      MaterialPageRoute(builder: (_) => const SymptomMealPickScreen()),
+    );
+    // 뒤로 가기(null)나 "선택 안 할래요"(cleared)는 연결이 없는 지금 상태와 같다.
+    final mealRecordId = result?.mealRecordId;
+    if (mealRecordId == null || !context.mounted) return;
+
+    final formState = SymptomWriteFormState(
+      mood: symptom.symptomState,
+      symptomTypes: symptom.symptomTypes,
+      occurredAt: parseKst(symptom.occurredAt),
+      linkedMealId: mealRecordId,
+      memo: symptom.memo ?? '',
+    );
+    final savedId = await ref.read(globalLoadingControllerProvider.notifier).run(
+          () => ref
+              .read(symptomWriteControllerProvider(symptomId).notifier)
+              .submit(formState),
+        );
+    if (!context.mounted) return;
+    if (savedId == null) {
+      showAppToast(context, '음식을 연결하지 못했어요. 다시 시도해 주세요.');
+      return;
+    }
+    await _refreshDetail(ref);
+  }
+
+  // -------------------------------------------------------------------------
   // 삭제
   // -------------------------------------------------------------------------
 
@@ -127,6 +166,8 @@ class SymptomDetailScreen extends ConsumerWidget {
     final detailAsync = ref.watch(symptomDetailControllerProvider(symptomId));
     final sessionAsync = ref.watch(authControllerProvider);
     final displayName = sessionAsync.valueOrNull?.displayName ?? '회원';
+    // 음식 연결 저장 중 autoDispose 컨트롤러가 해제되지 않도록 구독을 유지한다.
+    ref.watch(symptomWriteControllerProvider(symptomId));
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -154,14 +195,7 @@ class SymptomDetailScreen extends ConsumerWidget {
                       afterMealMinutes ?? symptom.linkedMeal?.afterMealMinutes,
                   occurredAtLabel: _formatOccurredAt(symptom.occurredAt),
                   displayName: displayName,
-                  onLinkMeal: () async {
-                    final saved = await context.push<bool>(
-                      '/symptom/record',
-                      extra: symptom,
-                    );
-                    if (saved != true || !context.mounted) return;
-                    await _refreshDetail(ref);
-                  },
+                  onLinkMeal: () => _linkMeal(context, ref, symptom),
                 ),
               ),
             ),
