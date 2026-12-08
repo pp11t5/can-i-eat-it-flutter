@@ -29,10 +29,6 @@ import 'package:can_i_eat_it/features/food_check/presentation/screens/verdict_un
 ///
 /// stateRecords "모두 보기": F3 소관 → placeholder (크래시 없이 스낵바).
 class VerdictResultScreen extends ConsumerWidget {
-  // 면책 고지·CTA가 본문 위에 겹치는 높이. 마지막 콘텐츠도 이만큼
-  // 위로 스크롤할 수 있게 해 하단 고정 영역에 가려지지 않도록 한다.
-  static const double _bottomOverlayScrollPadding = 200;
-
   const VerdictResultScreen({
     super.key,
     required this.verdict,
@@ -88,39 +84,44 @@ class VerdictResultScreen extends ConsumerWidget {
           child: Divider(height: 1, thickness: 1, color: AppColors.divider),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.screenPadding,
-        ).copyWith(
-          top: AppSpacing.sectionGap,
-          bottom: _bottomOverlayScrollPadding,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // HeroSection: 원형 placeholder + 음식명 + 등급 헤드라인
-            _HeroSection(verdict: verdict),
-            const SizedBox(height: AppSpacing.contentGap),
+      // extendBody 이므로 본문 MediaQuery 의 하단 padding 은 하단 고정 영역
+      // (면책 고지 + CTA + 시스템 내비게이션 바) 실제 높이다. 그만큼 띄워
+      // 마지막 콘텐츠가 하단 고정 영역에 가려지지 않게 한다.
+      body: Builder(
+        builder: (bodyContext) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.sectionGap,
+            AppSpacing.screenPadding,
+            MediaQuery.paddingOf(bodyContext).bottom,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // HeroSection: 원형 placeholder + 음식명 + 등급 헤드라인
+              _HeroSection(verdict: verdict),
+              const SizedBox(height: AppSpacing.contentGap),
 
-            // 상세 판정 카드 (AI분석 칩 카드 + 불릿 items + 대체음식 + 기록)
-            VerdictDetailCard(
-              verdict: verdict,
-              onSubstituteTap: onSubstituteTap,
-              onSeeAllRecords: verdict.stateRecords.total > 0
-                  ? () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => VerdictAllRecordsScreen(
-                            stateRecords: verdict.stateRecords,
+              // 상세 판정 카드 (AI분석 칩 카드 + 불릿 items + 대체음식 + 기록)
+              VerdictDetailCard(
+                verdict: verdict,
+                onSubstituteTap: onSubstituteTap,
+                onSeeAllRecords: verdict.stateRecords.total > 0
+                    ? () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => VerdictAllRecordsScreen(
+                              stateRecords: verdict.stateRecords,
+                            ),
                           ),
-                        ),
-                      )
-                  : null,
-            ),
-            const SizedBox(height: AppSpacing.sectionGap),
-            const MedicalSourcesLink(),
-            // 하단 고정 면책 고지와 CTA가 맞닿아 보이지 않도록 여백을 둔다.
-            const SizedBox(height: AppSpacing.sectionGap),
-          ],
+                        )
+                    : null,
+              ),
+              const SizedBox(height: AppSpacing.sectionGap),
+              const MedicalSourcesLink(),
+              // 하단 고정 면책 고지와 CTA가 맞닿아 보이지 않도록 여백을 둔다.
+              const SizedBox(height: AppSpacing.sectionGap),
+            ],
+          ),
         ),
       ),
       // 면책 고지는 본문 위에 투명하게 겹치고, CTA만 버튼 상단부터

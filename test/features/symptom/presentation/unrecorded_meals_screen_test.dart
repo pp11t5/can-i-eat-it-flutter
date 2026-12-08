@@ -349,4 +349,55 @@ void main() {
       expect(find.text('아직 식단 기록이 없어요'), findsOneWidget);
     });
   });
+
+  group('UnrecordedMealsScreen — 하단 여백 (#283)', () {
+    testWidgets('끝까지 스크롤하면 마지막 식사 카드가 내비게이션 바 위에 보인다', (tester) async {
+      // 3버튼 내비게이션 바(48)가 있는 edge-to-edge 기기를 흉내 낸다.
+      tester.view.physicalSize = const Size(375, 600);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(bottom: 48);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+      addTearDown(tester.view.reset);
+
+      final today = nowKst();
+      final manyMeals = [
+        MealCandidatesDay(
+          date: toServerDate(today),
+          meals: [
+            for (var i = 0; i < 8; i++)
+              MealCandidate(
+                mealRecordId: 'mr-$i',
+                representativeFoodName: '식사$i',
+                eatenAt: toServerOffset(
+                  DateTime(today.year, today.month, today.day, 8 + i),
+                ),
+              ),
+          ],
+        ),
+      ];
+
+      await tester.pumpWidget(
+        _wrap(repo: _MockMealRepository(data: manyMeals)),
+      );
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -5000),
+      );
+      await tester.pumpAndSettle();
+
+      // 스크롤 콘텐츠(마지막 식사 카드 포함) 끝이 내비게이션 바 위에 있어야 한다.
+      expect(find.text('식사7'), findsOneWidget);
+      final content = find
+          .descendant(
+            of: find.byType(SingleChildScrollView),
+            matching: find.byType(Column),
+          )
+          .first;
+      expect(
+        tester.getBottomLeft(content).dy,
+        lessThanOrEqualTo(600 - 48),
+      );
+    });
+  });
 }

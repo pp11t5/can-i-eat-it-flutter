@@ -145,7 +145,11 @@ class UnrecordedMealsScreen extends ConsumerWidget {
           final hasMeals = allDays.any((day) => day.meals.isNotEmpty);
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.screenPadding),
+            // 하단은 시스템 내비게이션 바(edge-to-edge) 높이만큼 더 띄운다.
+            padding: const EdgeInsets.all(AppSpacing.screenPadding).copyWith(
+              bottom: AppSpacing.screenPadding +
+                  MediaQuery.paddingOf(context).bottom,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -277,9 +277,12 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       // Figma 2523:14131 — Content L/R 16, T/B 16.
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.screenPadding,
-        vertical: AppSpacing.cardPadding,
+      // 하단은 시스템 내비게이션 바(edge-to-edge) 높이만큼 더 띄운다.
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.screenPadding,
+        AppSpacing.cardPadding,
+        AppSpacing.screenPadding,
+        AppSpacing.cardPadding + MediaQuery.paddingOf(context).bottom,
       ),
       // W6-7: PNG 공유 캡처 대상 (AppBar 제외, 기간/주차 라벨 + 카드1 + 카드2).
       // 배경색을 명시해 투명 배경으로 캡처되는 것을 방지한다.
