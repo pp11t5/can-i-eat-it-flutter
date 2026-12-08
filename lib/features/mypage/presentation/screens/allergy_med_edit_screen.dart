@@ -116,9 +116,7 @@ class _AllergyMedEditScreenState extends ConsumerState<AllergyMedEditScreen> {
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
-        surfaceTintColor: AppColors.surface,
         elevation: 0,
-        scrolledUnderElevation: 0,
         centerTitle: true,
         leading: IconButton(
           iconSize: 32,

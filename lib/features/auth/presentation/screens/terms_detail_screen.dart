@@ -84,9 +84,7 @@ class _TermsDetailScreenState extends State<TermsDetailScreen> {
       backgroundColor: AppColors.surface,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
-        surfaceTintColor: AppColors.surface,
         elevation: 0,
-        scrolledUnderElevation: 0,
         toolbarHeight: 64,
         leading: IconButton(
           icon: const AppIcon(
