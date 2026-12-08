@@ -7,7 +7,9 @@ import 'package:can_i_eat_it/features/home_widget/data/home_widget_providers.dar
 
 import 'router/app_router.dart';
 import 'router/push_navigation_provider.dart';
+import '../core/push/rich_push_submit_signal.dart';
 import '../core/symptom_outbox/symptom_outbox_retry_coordinator.dart';
+import '../features/symptom/presentation/providers/symptom_record_refresh.dart';
 import '../features/auth/presentation/providers/auth_providers.dart';
 import 'theme/app_theme.dart';
 import 'widgets/global_loading.dart';
@@ -21,21 +23,30 @@ class App extends ConsumerStatefulWidget {
 }
 
 class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
+  late final RichPushSubmitSignal _richPushSubmitSignal = RichPushSubmitSignal(
+    onSubmitted: () {
+      if (mounted) refreshAfterExternalSymptomSubmit(ref);
+    },
+  );
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _richPushSubmitSignal.listen();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _richPushSubmitSignal.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    unawaited(_richPushSubmitSignal.consume());
     final session = ref.read(authControllerProvider).valueOrNull;
     if (session != null) {
       unawaited(

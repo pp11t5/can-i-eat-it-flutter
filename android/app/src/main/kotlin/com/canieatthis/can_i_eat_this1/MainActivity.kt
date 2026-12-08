@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.Settings
 import com.canieatthis.can_i_eat_this1.auth.AuthTokenChannel
 import com.canieatthis.can_i_eat_this1.push.RichPushLaunchHolder
+import com.canieatthis.can_i_eat_this1.push.RichPushSubmitSignal
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -46,6 +47,7 @@ class MainActivity: FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         AuthTokenChannel.register(messenger, this)
         RichPushLaunchHolder.register(messenger)
+        RichPushSubmitSignal.register(messenger)
 
         MethodChannel(messenger, appSettingsChannel)
             .setMethodCallHandler { call, result ->
