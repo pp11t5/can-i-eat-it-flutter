@@ -20,6 +20,7 @@ internal object RichPushNotificationBuilder {
     const val ACTION_CHIP = "com.canieatthis.RICH_PUSH_CHIP"
     const val ACTION_DISMISS = "com.canieatthis.RICH_PUSH_DISMISS"
     const val ACTION_COMPLETE = "com.canieatthis.RICH_PUSH_COMPLETE"
+    const val ACTION_MEMO = "com.canieatthis.RICH_PUSH_MEMO"
     const val EXTRA_MEAL_ID = "mealRecordId"
     const val EXTRA_INTENSITY = "intensity"
     const val EXTRA_CHIP = "chip"
@@ -79,7 +80,7 @@ internal object RichPushNotificationBuilder {
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setAutoCancel(true)
                 .addAction(dismissAction(context, draft.mealRecordId))
-                .addAction(detailAction(context, draft))
+                .addAction(memoAction(context, draft))
                 .addAction(completeAction(context, draft.mealRecordId)),
         )
     }
@@ -228,6 +229,8 @@ internal object RichPushNotificationBuilder {
                 ),
             )
         }
+        val memo = draft.memo.trim()
+        bindOptionalText(views, R.id.rich_push_memo, if (memo.isEmpty()) "" else "메모: $memo")
         return views
     }
 
@@ -247,15 +250,25 @@ internal object RichPushNotificationBuilder {
         ).build()
     }
 
-    private fun completeAction(context: Context, mealId: String): NotificationCompat.Action {
+    // 메모 입력만 받고 전송하지 않는다. 입력 후 알림을 다시 띄워 입력 UI를 닫는다(#273).
+    private fun memoAction(context: Context, draft: RichPushDraft): NotificationCompat.Action {
         val remoteInput = RemoteInput.Builder(REMOTE_INPUT_MEMO)
             .setLabel("메모 추가...")
             .build()
         return NotificationCompat.Action.Builder(
             0,
-            "기록 완료",
-            broadcast(context, ACTION_COMPLETE, mealId, salt = 3, mutable = true),
+            if (draft.memo.isBlank()) "메모 추가" else "메모 수정",
+            broadcast(context, ACTION_MEMO, draft.mealRecordId, salt = 5, mutable = true),
         ).addRemoteInput(remoteInput).build()
+    }
+
+    // RemoteInput 없이 바로 전송한다. 답장 직후 cancel하면 Samsung이 알림을 남기기 때문(#273).
+    private fun completeAction(context: Context, mealId: String): NotificationCompat.Action {
+        return NotificationCompat.Action.Builder(
+            0,
+            "기록 완료",
+            broadcast(context, ACTION_COMPLETE, mealId, salt = 3, mutable = false),
+        ).build()
     }
 
     private fun detailPending(context: Context, draft: RichPushDraft): PendingIntent {
