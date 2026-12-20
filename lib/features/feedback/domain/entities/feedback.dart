@@ -16,6 +16,7 @@ enum FeedbackType {
 abstract final class FeedbackLimits {
   static const int contentMaxLength = 200;
   static const int maxImages = 3;
+  static const int emailMaxLength = 254;
 }
 
 /// 제출할 의견.
@@ -31,7 +32,16 @@ abstract class FeedbackSubmission with _$FeedbackSubmission {
   }) = _FeedbackSubmission;
 }
 
-final _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+const _emailAtom = r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~\u0080-\uFFFF-]+";
+const _emailDomainLabel =
+    r'[A-Za-z0-9\u0080-\uFFFF](?:[A-Za-z0-9\u0080-\uFFFF-]*[A-Za-z0-9\u0080-\uFFFF])?';
+final _emailPattern = RegExp(
+  '^$_emailAtom(?:\\.$_emailAtom)*@$_emailDomainLabel(?:\\.$_emailDomainLabel)+\$',
+);
 
 /// 답변받을 이메일 형식 검사.
-bool isValidFeedbackEmail(String email) => _emailPattern.hasMatch(email);
+///
+/// 서버 검증(`@Email`, 최대 254자)에서 거절될 주소를 제출 전에 걸러낸다.
+bool isValidFeedbackEmail(String email) =>
+    email.length <= FeedbackLimits.emailMaxLength &&
+    _emailPattern.hasMatch(email);
