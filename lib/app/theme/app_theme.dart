@@ -14,6 +14,7 @@ class AppTheme {
         colorScheme: _lightColorScheme,
         textTheme: _textTheme,
         scaffoldBackgroundColor: AppColors.scaffoldBackground,
+        appBarTheme: _appBarTheme,
       );
 
   /// W1에서는 light와 동일하게 유지. 다크 토큰 분리는 추후 진행.
@@ -22,7 +23,16 @@ class AppTheme {
         colorScheme: _lightColorScheme,
         textTheme: _textTheme,
         scaffoldBackgroundColor: AppColors.scaffoldBackground,
+        appBarTheme: _appBarTheme,
       );
+
+  /// M3 앱바는 콘텐츠가 밑으로 스크롤되면 elevation만큼 `surfaceTint`(미지정 시
+  /// primary)를 덧칠한다. 앱바는 스크롤과 무관하게 흰 배경을 유지한다.
+  static const AppBarTheme _appBarTheme = AppBarTheme(
+    backgroundColor: AppColors.surface,
+    surfaceTintColor: Colors.transparent,
+    scrolledUnderElevation: 0,
+  );
 
   static const ColorScheme _lightColorScheme = ColorScheme(
     brightness: Brightness.light,

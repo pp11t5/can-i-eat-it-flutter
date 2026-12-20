@@ -58,9 +58,7 @@ class MypageScreen extends ConsumerWidget {
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
-        surfaceTintColor: AppColors.surface,
         elevation: 0,
-        scrolledUnderElevation: 0,
         centerTitle: true,
         toolbarHeight: 64,
         title: Text(

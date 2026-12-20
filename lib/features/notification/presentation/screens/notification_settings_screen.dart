@@ -104,9 +104,7 @@ class _NotificationSettingsScreenState
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
-        surfaceTintColor: AppColors.surface,
         elevation: 0,
-        scrolledUnderElevation: 0,
         toolbarHeight: 64,
         leading: const IconTheme(
           data: IconThemeData(size: 32),
