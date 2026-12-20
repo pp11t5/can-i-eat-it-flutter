@@ -257,7 +257,7 @@ extension on FeedbackType {
       };
 
   String get contentHint => switch (this) {
-        FeedbackType.feature => '궁금하거나 제안하고 싶은 내용을 설명해주세요.',
+        FeedbackType.feature => '문제나 제안을 설명해주세요',
         FeedbackType.bug => '오류가 발생한 시간을 구체적으로 작성해주세요.',
         FeedbackType.other => '자유롭게 의견을 작성해주세요.',
       };
