@@ -1,6 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:can_i_eat_it/core/error/failure.dart';
+import 'package:can_i_eat_it/core/monitoring/error_reporter.dart';
 import 'package:can_i_eat_it/features/feedback/data/feedback_providers.dart';
 import 'package:can_i_eat_it/features/feedback/domain/entities/feedback.dart';
 
@@ -79,18 +81,26 @@ class FeedbackFormController extends _$FeedbackFormController {
       return FeedbackSubmitResult.invalidEmail;
     }
     state = state.copyWith(isSubmitting: true);
+    final type = state.type;
+    final errorReporter = ref.read(errorReporterProvider);
     try {
       final email = state.email.trim();
       await ref.read(feedbackRepositoryProvider).submit(
             FeedbackSubmission(
-              type: state.type,
+              type: type,
               content: state.content,
               email: email.isEmpty ? null : email,
-              imagePaths: state.type.requiresImage ? state.imagePaths : const [],
+              imagePaths: type.requiresImage ? state.imagePaths : const [],
             ),
           );
       return FeedbackSubmitResult.success;
-    } catch (_) {
+    } catch (e, st) {
+      errorReporter.recordNonFatal(
+        // Failure는 toString이 없어 그대로 넘기면 원인이 남지 않는다.
+        e is Failure ? '${e.runtimeType}: ${e.message}' : e,
+        st,
+        reason: 'feedback.submit.${type.name}',
+      );
       return FeedbackSubmitResult.failed;
     } finally {
       state = state.copyWith(isSubmitting: false);

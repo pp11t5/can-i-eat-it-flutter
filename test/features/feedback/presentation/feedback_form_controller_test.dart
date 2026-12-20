@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:can_i_eat_it/core/error/failure.dart';
+import 'package:can_i_eat_it/core/monitoring/error_reporter.dart';
 import 'package:can_i_eat_it/features/feedback/data/feedback_providers.dart';
 import 'package:can_i_eat_it/features/feedback/data/sources/feedback_image_picker.dart';
 import 'package:can_i_eat_it/features/feedback/domain/entities/feedback.dart';
@@ -17,6 +18,18 @@ class _FakeRepository implements FeedbackRepository {
     if (fail) throw const NetworkFailure();
     submissions.add(submission);
   }
+}
+
+class _FakeErrorReporter implements ErrorReporter {
+  final records = <({Object error, String reason})>[];
+
+  @override
+  void recordNonFatal(
+    Object error,
+    StackTrace stack, {
+    required String reason,
+  }) =>
+      records.add((error: error, reason: reason));
 }
 
 class _FakePicker implements FeedbackImagePicker {
@@ -35,6 +48,7 @@ class _FakePicker implements FeedbackImagePicker {
 void main() {
   late _FakeRepository repository;
   late _FakePicker picker;
+  late _FakeErrorReporter errorReporter;
   late ProviderContainer container;
 
   FeedbackFormController form() =>
@@ -44,10 +58,12 @@ void main() {
   setUp(() {
     repository = _FakeRepository();
     picker = _FakePicker(['/a.jpg', '/b.jpg']);
+    errorReporter = _FakeErrorReporter();
     container = ProviderContainer(
       overrides: [
         feedbackRepositoryProvider.overrideWithValue(repository),
         feedbackImagePickerProvider.overrideWithValue(picker),
+        errorReporterProvider.overrideWithValue(errorReporter),
       ],
     );
     // autoDispose provider가 테스트 중 해제되지 않게 구독을 유지한다.
@@ -144,6 +160,21 @@ void main() {
       expect(await form().submit(), FeedbackSubmitResult.failed);
       expect(state().content, '의견');
       expect(state().isSubmitting, isFalse);
+    });
+
+    test('실패하면 유형과 원인만 기록하고 입력값은 남기지 않는다', () async {
+      repository.fail = true;
+      form()
+        ..updateContent('비밀 의견')
+        ..updateEmail('me@example.com');
+
+      await form().submit();
+
+      final record = errorReporter.records.single;
+      expect(record.reason, 'feedback.submit.feature');
+      expect(record.error, 'NetworkFailure: 네트워크 오류가 발생했어요.');
+      expect('$record', isNot(contains('비밀 의견')));
+      expect('$record', isNot(contains('me@example.com')));
     });
 
     test('reset은 입력을 처음 상태로 되돌린다', () async {
