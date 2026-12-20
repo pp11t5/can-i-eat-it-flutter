@@ -92,7 +92,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     );
     if (!mounted) return;
     if (action == ConfirmModalAction.primary) {
-      context.pop();
+      // 홈 안내로 들어온 경우에도 마이페이지로 나간다.
+      context.go('/mypage');
       return;
     }
     _contentController.clear();
