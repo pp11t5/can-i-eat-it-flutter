@@ -6,7 +6,7 @@ part of 'app_router.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$appRouterHash() => r'f70d8f3467855448124da2f280a531a75c140028';
+String _$appRouterHash() => r'e1c67647fa09cfa4c21ace716166ae61460a960d';
 
 /// 앱 라우터. 인증/온보딩 상태 기반 redirect 가드 + StatefulShellRoute 바텀 내비.
 ///

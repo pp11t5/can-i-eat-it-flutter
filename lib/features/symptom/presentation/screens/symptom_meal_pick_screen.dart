@@ -48,7 +48,8 @@ class MealPickResult {
 /// 증상 원인 식사 선택 화면.
 ///
 /// [Navigator.push] + pop([MealPickResult]?) 으로 결과를 반환한다.
-/// "선택 안 할래요" 탭 시 pop(null).
+/// "선택 안 할래요"를 고르고 확인하면 [MealPickResult.cleared]를,
+/// 뒤로 가기로 닫으면 null을 반환한다.
 class SymptomMealPickScreen extends ConsumerStatefulWidget {
   const SymptomMealPickScreen({super.key, this.initialMealRecordId});
 

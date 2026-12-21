@@ -169,9 +169,8 @@ class _FoodCheckScreenState extends ConsumerState<FoodCheckScreen> {
       if (!mounted) return;
       // 판정 화면 present-modal — by-id 진입 (externalId 보유)
       // await: 화면이 닫힐 때까지 가드 유지 (미대기 시 즉시 해제되어 중복 push)
-      await context.push(
-        '/verdict',
-        extra: VerdictArgs(
+      await _pushVerdict(
+        VerdictArgs(
           externalId: food.externalId,
           text: food.name,
           recordContext: widget.recordContext,
@@ -190,13 +189,22 @@ class _FoodCheckScreenState extends ConsumerState<FoodCheckScreen> {
     if (q.isEmpty) return;
     _navigating = true;
     try {
-      await context.push(
-        '/verdict',
-        extra: VerdictArgs(text: q, recordContext: widget.recordContext),
+      await _pushVerdict(
+        VerdictArgs(text: q, recordContext: widget.recordContext),
       );
     } finally {
       _navigating = false;
     }
+  }
+
+  /// 판정 화면을 연다. 검색창 포커스를 먼저 해제한다.
+  ///
+  /// 포커스가 남아 있으면 판정 화면 위 화면에서 뒤로 제스처(Android 예측형
+  /// 뒤로·iOS 스와이프)로 돌아올 때 포커스가 검색창으로 복원돼 판정 화면
+  /// 위에 키보드가 올라온다 (#275).
+  Future<void> _pushVerdict(VerdictArgs args) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    return context.push('/verdict', extra: args);
   }
 
   @override

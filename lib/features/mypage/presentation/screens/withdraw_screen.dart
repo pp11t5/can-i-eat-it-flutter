@@ -66,9 +66,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
-        surfaceTintColor: AppColors.surface,
         elevation: 0,
-        scrolledUnderElevation: 0,
         leading: const BackButton(color: AppColors.textPrimary),
         title: Text(
           '탈퇴',

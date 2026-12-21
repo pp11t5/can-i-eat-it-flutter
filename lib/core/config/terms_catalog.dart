@@ -10,15 +10,15 @@ class TermsCatalog {
 
   /// 서비스 이용약관 실 URL (Notion).
   static const String tosUrl =
-      'https://neoself.notion.site/39712597ad8781198700d25f23713bad';
+      'https://silver-iris-b18.notion.site/d35476c4af9283d7a49a814deefdc17f';
 
   /// 개인정보 처리방침 실 URL (Notion).
   static const String privacyUrl =
-      'https://neoself.notion.site/39712597ad87811bb70fd8033f4736ad';
+      'https://silver-iris-b18.notion.site/4bb476c4af9283b2aa1a8149668996a4';
 
   /// 마케팅 정보 수신 동의 실 URL (Notion, 선택 항목).
   static const String marketingUrl =
-      'https://neoself.notion.site/39712597ad878100ad99e610642e69f4';
+      'https://silver-iris-b18.notion.site/cb4476c4af92830a86e581315c8e7daa';
 }
 
 /// `GET /consent/terms` 응답에서 알려진 약관의 `code` 상수.

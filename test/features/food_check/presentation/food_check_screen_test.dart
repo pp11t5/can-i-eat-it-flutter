@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +49,84 @@ Widget _wrap(List<Override> overrides) => ProviderScope(
       overrides: overrides,
       child: MaterialApp.router(routerConfig: _testRouter()),
     );
+
+/// 실제 앱처럼 /check → /verdict(fullscreenDialog) → 근거 화면을 쌓는 라우터.
+GoRouter _verdictStackRouter() => GoRouter(
+      initialLocation: '/check',
+      routes: [
+        GoRoute(
+          path: '/check',
+          pageBuilder: (_, __) => const MaterialPage(
+            fullscreenDialog: true,
+            child: FoodCheckScreen(),
+          ),
+        ),
+        GoRoute(
+          path: '/verdict',
+          pageBuilder: (_, state) {
+            final args = state.extra as VerdictArgs?;
+            return MaterialPage(
+              key: state.pageKey,
+              fullscreenDialog: true,
+              child: Builder(
+                builder: (context) => Scaffold(
+                  body: Column(
+                    children: [
+                      Text('verdict:${args?.text ?? ''}'),
+                      TextButton(
+                        onPressed: () => context.push('/sources'),
+                        child: const Text('근거 확인'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/sources',
+          builder: (_, __) => const Scaffold(body: Text('의학 정보 출처')),
+        ),
+      ],
+    );
+
+Future<void> _sendBackGesture(WidgetTester tester, MethodCall call) async {
+  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+    'flutter/backgesture',
+    const StandardMethodCodec().encodeMethodCall(call),
+    (_) {},
+  );
+  await tester.pump();
+}
+
+/// 플랫폼별 뒤로 제스처: Android 예측형 뒤로, iOS 왼쪽 가장자리 스와이프.
+Future<void> _backGesture(WidgetTester tester) async {
+  if (defaultTargetPlatform == TargetPlatform.iOS) {
+    final gesture = await tester.startGesture(const Offset(5, 300));
+    await gesture.moveBy(const Offset(400, 0));
+    await tester.pump();
+    await gesture.up();
+  } else {
+    const start = <String, dynamic>{
+      'touchOffset': <double>[5, 300],
+      'progress': 0.0,
+      'swipeEdge': 0,
+    };
+    const update = <String, dynamic>{
+      'touchOffset': <double>[200, 300],
+      'progress': 0.5,
+      'swipeEdge': 0,
+    };
+    await _sendBackGesture(tester, const MethodCall('startBackGesture', start));
+    await _sendBackGesture(
+      tester,
+      const MethodCall('updateBackGestureProgress', update),
+    );
+    await _sendBackGesture(tester, const MethodCall('commitBackGesture'));
+  }
+  await tester.pumpAndSettle();
+}
 
 // 샘플 최근검색 항목.
 RecentFood _recentFood(int id, String query) => RecentFood(
@@ -608,6 +688,44 @@ void main() {
 
       expect(find.text('verdict:두부'), findsOneWidget);
     });
+  });
+
+  group('FoodCheckScreen — 판정 화면 복귀 시 키보드 (#275)', () {
+    testWidgets(
+      '판정 위 화면에서 뒤로 제스처로 돌아와도 검색창 키보드가 올라오지 않는다',
+      (tester) async {
+        final repo = MockFoodRepository.withSearchResults([
+          _foodSummary('f-1', '두부'),
+        ], hasExactMatch: true);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [foodRepositoryProvider.overrideWithValue(repo)],
+            child: MaterialApp.router(routerConfig: _verdictStackRouter()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 검색 키를 누르지 않고 디바운스 결과를 탭 — 검색창 포커스가 유지된 상태.
+        await tester.enterText(find.byType(TextField), '두부');
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(tester.testTextInput.isVisible, isTrue);
+
+        await tester.tap(find.text('두부').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('근거 확인'));
+        await tester.pumpAndSettle();
+
+        await _backGesture(tester);
+
+        expect(find.text('의학 정보 출처'), findsNothing);
+        expect(find.text('verdict:두부'), findsOneWidget);
+        expect(tester.testTextInput.isVisible, isFalse);
+      },
+      variant: const TargetPlatformVariant(
+        <TargetPlatform>{TargetPlatform.android, TargetPlatform.iOS},
+      ),
+    );
   });
 
   // -------------------------------------------------------------------------

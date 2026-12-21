@@ -24,9 +24,7 @@ class MedicalSourcesScreen extends StatelessWidget {
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
-        surfaceTintColor: AppColors.surface,
         elevation: 0,
-        scrolledUnderElevation: 0,
         centerTitle: true,
         toolbarHeight: 64,
         leading: const IconTheme(
@@ -44,11 +42,12 @@ class MedicalSourcesScreen extends StatelessWidget {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
+        // 하단은 시스템 내비게이션 바(edge-to-edge) 높이만큼 더 띄운다.
+        padding: EdgeInsets.fromLTRB(
           AppSpacing.screenPadding,
           AppSpacing.sectionGap,
           AppSpacing.screenPadding,
-          AppSpacing.sectionGap,
+          AppSpacing.sectionGap + MediaQuery.paddingOf(context).bottom,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

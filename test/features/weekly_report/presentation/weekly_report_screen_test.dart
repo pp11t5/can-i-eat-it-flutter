@@ -278,4 +278,28 @@ void main() {
       expect(analytics.funnelNames, isEmpty);
     });
   });
+
+  group('WeeklyReportScreen — 하단 여백 (#283)', () {
+    testWidgets('끝까지 스크롤하면 근거 링크가 내비게이션 바 위에 보인다', (tester) async {
+      // 3버튼 내비게이션 바(48)가 있는 edge-to-edge 기기를 흉내 낸다.
+      tester.view.physicalSize = const Size(375, 600);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(bottom: 48);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_wrap(MockWeeklyReportRepository.seeded()));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -5000),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getBottomLeft(find.byType(MedicalSourcesLink)).dy,
+        lessThanOrEqualTo(600 - 48),
+      );
+    });
+  });
 }

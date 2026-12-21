@@ -21,6 +21,8 @@ import 'package:can_i_eat_it/features/meal_log/presentation/screens/meal_record_
 import 'package:can_i_eat_it/features/meal_log/presentation/screens/meal_record_screen.dart';
 import 'package:can_i_eat_it/features/home/presentation/screens/home_screen.dart';
 import 'package:can_i_eat_it/features/meal_log/presentation/screens/timeline_screen.dart';
+import 'package:can_i_eat_it/features/feedback/presentation/screens/feedback_photo_viewer_screen.dart';
+import 'package:can_i_eat_it/features/feedback/presentation/screens/feedback_screen.dart';
 import 'package:can_i_eat_it/features/mypage/presentation/screens/allergy_med_edit_screen.dart';
 import 'package:can_i_eat_it/features/mypage/presentation/screens/condition_edit_screen.dart';
 import 'package:can_i_eat_it/features/mypage/presentation/screens/medical_sources_screen.dart';
@@ -320,6 +322,19 @@ GoRouter appRouter(Ref ref) {
         path: '/mypage/withdraw',
         name: 'mypage-withdraw',
         builder: (context, state) => const WithdrawScreen(),
+      ),
+      GoRoute(
+        path: FeedbackScreen.routePath,
+        name: 'mypage-feedback',
+        builder: (context, state) => const FeedbackScreen(),
+      ),
+      GoRoute(
+        path: FeedbackPhotoViewerScreen.routePath,
+        name: 'mypage-feedback-photo',
+        pageBuilder: (context, state) => MaterialPage(
+          fullscreenDialog: true,
+          child: FeedbackPhotoViewerScreen(imagePath: state.extra! as String),
+        ),
       ),
       GoRoute(
         path: '/mypage/medical-sources',

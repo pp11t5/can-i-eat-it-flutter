@@ -8,6 +8,7 @@ import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 
@@ -42,32 +43,34 @@ class RichPushActionReceiver : BroadcastReceiver() {
                 RichPushNotificationBuilder.cancel(context, mealId)
                 RichPushDraftStore.clear(context, mealId)
             }
-            RichPushNotificationBuilder.ACTION_COMPLETE -> {
-                val remoteMemo = RemoteInput.getResultsFromIntent(intent)
+            RichPushNotificationBuilder.ACTION_MEMO -> {
+                val memo = RemoteInput.getResultsFromIntent(intent)
                     ?.getCharSequence(RichPushNotificationBuilder.REMOTE_INPUT_MEMO)
                     ?.toString()
                     ?.trim()
-                    ?.takeIf { it.isNotEmpty() }
+                    .orEmpty()
                 val draft = RichPushDraftStore.load(context, mealId)
-                if (draft != null && !remoteMemo.isNullOrBlank()) {
-                    RichPushDraftStore.save(context, draft.copy(memo = remoteMemo))
+                if (draft == null) {
+                    RichPushNotificationBuilder.cancel(context, mealId)
+                    return
                 }
-                enqueueSubmit(context, mealId, remoteMemo)
+                val updated = draft.copy(memo = memo)
+                RichPushDraftStore.save(context, updated)
+                // 같은 ID로 다시 띄워야 RemoteInput 입력 UI가 닫힌다.
+                RichPushNotificationBuilder.post(context, updated)
+            }
+            RichPushNotificationBuilder.ACTION_COMPLETE -> {
+                enqueueSubmit(context, mealId)
+                // 전송은 저장된 draft로 Worker가 이어서 한다.
+                RichPushNotificationBuilder.cancel(context, mealId)
             }
         }
     }
 
-    private fun enqueueSubmit(context: Context, mealId: String, memo: String?) {
-        val data = if (memo.isNullOrBlank()) {
-            workDataOf(RichPushSubmitWorker.KEY_MEAL_ID to mealId)
-        } else {
-            workDataOf(
-                RichPushSubmitWorker.KEY_MEAL_ID to mealId,
-                RichPushSubmitWorker.KEY_MEMO to memo,
-            )
-        }
+    private fun enqueueSubmit(context: Context, mealId: String) {
         val request = OneTimeWorkRequestBuilder<RichPushSubmitWorker>()
-            .setInputData(data)
+            .setInputData(workDataOf(RichPushSubmitWorker.KEY_MEAL_ID to mealId))
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
