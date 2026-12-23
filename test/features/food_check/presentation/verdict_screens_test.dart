@@ -20,6 +20,14 @@ Widget _wrap(Widget child) {
   );
 }
 
+/// 식사 가이드 하단 고정 영역의 페이드 그라데이션.
+final _fadeOverlay = find.byWidgetPredicate(
+  (w) =>
+      w is DecoratedBox &&
+      w.decoration is BoxDecoration &&
+      (w.decoration as BoxDecoration).gradient != null,
+);
+
 void main() {
   // ---------------------------------------------------------------------------
   // VerdictLoadingScreen
@@ -471,20 +479,103 @@ void main() {
 
       // 하단 고정 영역은 페이드 그라데이션부터 시작한다. 링크가 그 위에
       // 있어야 흐려지거나 가려지지 않는다.
-      final overlay = find.ancestor(
-        of: find.byType(MedicalDisclaimer),
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is DecoratedBox &&
-              w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).gradient != null,
-        ),
-      );
-      expect(overlay, findsOneWidget);
+      expect(_fadeOverlay, findsOneWidget);
       expect(
         tester.getBottomLeft(find.byType(MedicalSourcesLink)).dy,
-        lessThanOrEqualTo(tester.getTopLeft(overlay).dy),
+        lessThanOrEqualTo(tester.getTopLeft(_fadeOverlay).dy),
       );
+    });
+  });
+
+  group('VerdictResultScreen — 하단 그라데이션 터치 (#290)', () {
+    // 대체 음식 카드의 중심이 [targetY]에 오도록 스크롤한 뒤 그 지점을 탭한다.
+    Future<VerdictSubstitute?> tapSubstituteAt(
+      WidgetTester tester,
+      double Function() targetY,
+    ) async {
+      tester.view.physicalSize = const Size(375, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      VerdictSubstitute? selected;
+      await tester.pumpWidget(
+        _wrap(
+          VerdictResultScreen(
+            verdict: EatVerdict.caution(foodName: '된장찌개'),
+            onRetry: () {},
+            onSubstituteTap: (substitute) => selected = substitute,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final substitute = find.text('저염 된장찌개');
+      final position =
+          tester.state<ScrollableState>(find.byType(Scrollable)).position;
+      position.jumpTo(
+        position.pixels + tester.getCenter(substitute).dy - targetY(),
+      );
+      await tester.pump();
+      expect(tester.getCenter(substitute).dy, closeTo(targetY(), 0.1));
+
+      await tester.tapAt(tester.getCenter(substitute));
+      await tester.pump();
+      return selected;
+    }
+
+    testWidgets('페이드 구간에 걸친 대체 음식을 탭할 수 있다', (tester) async {
+      final selected = await tapSubstituteAt(
+        tester,
+        () => tester.getTopLeft(_fadeOverlay).dy + 24,
+      );
+
+      expect(selected?.name, '저염 된장찌개');
+    });
+
+    testWidgets('면책 고지에 가려진 대체 음식은 탭되지 않는다', (tester) async {
+      final selected = await tapSubstituteAt(
+        tester,
+        () => tester.getCenter(find.byType(MedicalDisclaimer)).dy,
+      );
+
+      expect(selected, isNull);
+    });
+
+    testWidgets('면책 고지와 CTA 사이에 가려진 대체 음식은 탭되지 않는다', (tester) async {
+      final selected = await tapSubstituteAt(
+        tester,
+        () => tester.getBottomLeft(find.byType(MedicalDisclaimer)).dy + 12,
+      );
+
+      expect(selected, isNull);
+    });
+
+    testWidgets('페이드 구간에서 드래그해도 본문이 스크롤된다', (tester) async {
+      tester.view.physicalSize = const Size(375, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _wrap(
+          VerdictResultScreen(
+            verdict: EatVerdict.caution(foodName: '된장찌개'),
+            onRetry: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final position =
+          tester.state<ScrollableState>(find.byType(Scrollable)).position;
+      expect(position.pixels, 0);
+
+      await tester.dragFrom(
+        tester.getTopLeft(_fadeOverlay) + const Offset(187, 24),
+        const Offset(0, -100),
+      );
+      await tester.pumpAndSettle();
+
+      expect(position.pixels, greaterThan(0));
     });
   });
 }
