@@ -132,36 +132,46 @@ class VerdictResultScreen extends ConsumerWidget {
         children: [
           // 스크롤 전 본문이 면책 고지 뒤에서 비쳐 보이지 않도록 위에서부터
           // 배경색으로 서서히 덮는다.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0x00FFFFFF),
-                  AppColors.scaffoldBackground,
-                  AppColors.scaffoldBackground,
-                ],
-                stops: [0, 0.4, 1],
+          const Stack(
+            children: [
+              // 페이드 구간에는 본문이 비쳐 보이므로 탭·스크롤을 본문으로
+              // 통과시킨다.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0x00FFFFFF),
+                          AppColors.scaffoldBackground,
+                          AppColors.scaffoldBackground,
+                        ],
+                        stops: [0, 0.4, 1],
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
-            child: Padding(
-              // 위쪽 48은 페이드가 보이는 구간 (면책 박스 위치는 그대로).
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.screenPadding,
-                48,
-                AppSpacing.screenPadding,
-                0,
+              Padding(
+                // 위쪽 48은 페이드가 보이는 구간 (면책 박스 위치는 그대로).
+                padding: EdgeInsets.only(top: 48),
+                // 면책 고지부터는 본문이 가려지므로, 보이지 않는 콘텐츠가
+                // 눌리지 않게 터치를 막는다.
+                child: AbsorbPointer(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.screenPadding,
+                      0,
+                      AppSpacing.screenPadding,
+                      AppSpacing.sectionGap,
+                    ),
+                    child: MedicalDisclaimer(),
+                  ),
+                ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  MedicalDisclaimer(),
-                  SizedBox(height: AppSpacing.sectionGap),
-                ],
-              ),
-            ),
+            ],
           ),
           ColoredBox(
             color: Colors.white,
