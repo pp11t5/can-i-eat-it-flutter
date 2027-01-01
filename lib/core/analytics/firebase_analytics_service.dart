@@ -49,7 +49,7 @@ class FirebaseAnalyticsService implements AnalyticsService {
     Map<String, Object?> params = const {},
   }) async {
     try {
-      await _send(name, sanitizeAnalyticsParameters(params));
+      await _send(name, sanitizeAnalyticsParameters(name, params));
     } catch (e, st) {
       _errorReporter.recordNonFatal(e, st, reason: 'analytics.logEvent($name)');
     }

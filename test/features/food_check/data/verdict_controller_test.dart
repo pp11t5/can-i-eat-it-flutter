@@ -169,8 +169,7 @@ void main() {
 
       expect(analytics.funnelNames, ['first_verdict_checked']);
       expect(analytics.events, isEmpty);
-      expect(analytics.funnelParams.single['level'], 'recommend');
-      expect(analytics.funnelParams.single['food_name'], '두부');
+      expect(analytics.funnelParams.single, {'level': 'recommend'});
     });
 
     test('계정의 첫 성공은 두 이벤트를 보내고 다음은 first_verdict_checked 만 보낸다', () async {
@@ -183,7 +182,7 @@ void main() {
       final notifier = container.read(verdictControllerProvider.notifier);
 
       await notifier.judgeByText('두부');
-      await notifier.judgeById('food-ext-1', displayName: '커피');
+      await notifier.judgeById('food-ext-1');
 
       expect(analytics.funnelNames, [
         'first_verdict_checked',
@@ -191,11 +190,11 @@ void main() {
         'first_verdict_checked',
       ]);
       expect(analytics.events, isEmpty);
-      expect(analytics.funnelParams[0]['level'], 'recommend');
-      expect(analytics.funnelParams[0]['food_name'], '두부');
-      expect(analytics.funnelParams[1]['food_name'], '두부');
-      expect(analytics.funnelParams[2]['level'], 'recommend');
-      expect(analytics.funnelParams[2]['food_name'], '커피');
+      expect(analytics.funnelParams, [
+        {'level': 'recommend'},
+        {'level': 'recommend'},
+        {'level': 'recommend'},
+      ]);
     });
 
     test('unknown 성공도 첫 판정으로 센다', () async {

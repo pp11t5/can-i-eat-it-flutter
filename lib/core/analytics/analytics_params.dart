@@ -1,31 +1,27 @@
-/// GA 파라미터 정제. 건강·식별 값은 보내지 않고, SDK가 받는 String/num만 남긴다.
-const _blockedParamKeys = {
-  'food_name',
-  'foodName',
-  'memo',
-  'email',
-};
+import 'analytics_event.dart';
 
-/// Firebase Analytics 파라미터 이름: 영문 시작, 영숫자·밑줄, 최대 40자.
-final _paramNamePattern = RegExp(r'^[a-zA-Z][a-zA-Z0-9_]{0,39}$');
+final Map<String, Set<String>> _allowedParamsByEvent = {
+  for (final event in FunnelEvent.values) event.eventName: event.allowedParams,
+  for (final event in AnalyticsEvent.values)
+    event.eventName: event.allowedParams,
+};
 
 const _maxStringValueLength = 100;
 
-Map<String, Object> sanitizeAnalyticsParameters(Map<String, Object?> params) {
+/// GA 파라미터 정제. [eventName]에 허용된 키만, SDK가 받는 String/num으로 남긴다.
+///
+/// 등록되지 않은 이벤트는 파라미터를 모두 버린다.
+Map<String, Object> sanitizeAnalyticsParameters(
+  String eventName,
+  Map<String, Object?> params,
+) {
+  final allowed = _allowedParamsByEvent[eventName] ?? const <String>{};
   final sanitized = <String, Object>{};
   for (final entry in params.entries) {
-    final key = entry.key;
-    if (_blockedParamKeys.contains(key)) continue;
-    if (key.startsWith('firebase_') ||
-        key.startsWith('google_') ||
-        key.startsWith('ga_')) {
-      continue;
-    }
-    if (!_paramNamePattern.hasMatch(key)) continue;
-
+    if (!allowed.contains(entry.key)) continue;
     final value = _coerceParamValue(entry.value);
     if (value != null) {
-      sanitized[key] = value;
+      sanitized[entry.key] = value;
     }
   }
   return sanitized;

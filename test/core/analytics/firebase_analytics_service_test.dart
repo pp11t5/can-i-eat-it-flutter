@@ -5,46 +5,93 @@ import 'package:can_i_eat_it/core/analytics/analytics_params.dart';
 import 'package:can_i_eat_it/core/analytics/firebase_analytics_service.dart';
 
 void main() {
-  group('sanitizeAnalyticsParameters', () {
-    test('food_name 은 제거하고 level 은 남긴다', () {
-      final sanitized = sanitizeAnalyticsParameters({
-        'food_name': '라면',
-        'level': 'caution',
-      });
+  // 허용 키를 늘리려면 이 표와 docs/project/analytics.md를 함께 고친다.
+  const allowedParams = <String, Set<String>>{
+    'sign_up': {'provider'},
+    'onboarding_completed': {},
+    'first_verdict_checked': {'level'},
+    'first_meal_recorded': {},
+    'account_first_verdict_checked': {'level'},
+    'account_first_meal_recorded': {},
+    'symptom_response': {},
+    'report_viewed': {},
+    'search_screen_viewed': {'from_meal_record'},
+    'meal_record_failed': {'reason', 'is_new_meal'},
+    'photo_screen_viewed': {'from_meal_record'},
+    'photo_captured': {'from_meal_record'},
+    'photo_recognized': {'result', 'candidate_count'},
+    'photo_candidate_selected': {'from_meal_record', 'rank', 'candidate_count'},
+    'photo_search_fallback': {'from_meal_record', 'after'},
+  };
 
-      expect(sanitized, {'level': 'caution'});
+  group('sanitizeAnalyticsParameters', () {
+    test('모든 이벤트의 허용 키를 표로 고정한다', () {
+      expect(
+        {
+          for (final e in FunnelEvent.values) e.eventName: e.allowedParams,
+          for (final e in AnalyticsEvent.values) e.eventName: e.allowedParams,
+        },
+        allowedParams,
+      );
+    });
+
+    for (final MapEntry(key: event, value: allowed) in allowedParams.entries) {
+      test('$event 는 허용 키만 남긴다', () {
+        final sanitized = sanitizeAnalyticsParameters(event, {
+          for (final key in allowed) key: 1,
+          'food_name': '라면',
+          'foodName': '라면',
+          'memo': '속쓰림',
+          'email': 'user@example.com',
+          'query': '라면',
+          'note': '속쓰림',
+        });
+
+        expect(sanitized, {for (final key in allowed) key: 1});
+      });
+    }
+
+    test('등록되지 않은 이벤트는 파라미터를 모두 버린다', () {
+      expect(
+        sanitizeAnalyticsParameters('unregistered', {'level': 'caution'}),
+        isEmpty,
+      );
+    });
+
+    test('허용 키는 Firebase 이름 규칙을 지킨다', () {
+      final pattern = RegExp(
+        r'^(?!firebase_|google_|ga_)[a-zA-Z][a-zA-Z0-9_]{0,39}$',
+      );
+
+      for (final key in allowedParams.values.expand((keys) => keys)) {
+        expect(key, matches(pattern));
+      }
     });
 
     test('null 과 빈 문자열은 제거한다', () {
-      final sanitized = sanitizeAnalyticsParameters({
-        'provider': 'kakao',
-        'empty': '',
-        'missing': null,
-      });
-
-      expect(sanitized, {'provider': 'kakao'});
+      expect(
+        sanitizeAnalyticsParameters('photo_recognized', {
+          'result': '',
+          'candidate_count': null,
+        }),
+        isEmpty,
+      );
     });
 
     test('bool 은 0/1, 긴 문자열은 100자로 자른다', () {
-      final sanitized = sanitizeAnalyticsParameters({
-        'flag': true,
-        'off': false,
-        'note': 'a' * 120,
+      final sanitized = sanitizeAnalyticsParameters('meal_record_failed', {
+        'is_new_meal': true,
+        'reason': 'a' * 120,
       });
 
-      expect(sanitized['flag'], 1);
-      expect(sanitized['off'], 0);
-      expect(sanitized['note'], 'a' * 100);
-    });
-
-    test('예약 prefix 와 잘못된 키는 버린다', () {
-      final sanitized = sanitizeAnalyticsParameters({
-        'firebase_screen': 'home',
-        '1invalid': 'x',
-        'provider': 'apple',
-      });
-
-      expect(sanitized, {'provider': 'apple'});
+      expect(sanitized, {'is_new_meal': 1, 'reason': 'a' * 100});
+      expect(
+        sanitizeAnalyticsParameters(
+          'meal_record_failed',
+          {'is_new_meal': false},
+        ),
+        {'is_new_meal': 0},
+      );
     });
   });
 

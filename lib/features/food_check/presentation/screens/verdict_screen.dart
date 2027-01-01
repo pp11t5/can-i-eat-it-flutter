@@ -65,10 +65,7 @@ class _VerdictScreenState extends ConsumerState<VerdictScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final controller = ref.read(verdictControllerProvider.notifier);
       if (widget.args.isById) {
-        controller.judgeById(
-          widget.args.externalId!,
-          displayName: widget.args.text,
-        );
+        controller.judgeById(widget.args.externalId!);
       } else {
         controller.judgeByText(widget.args.text);
       }
