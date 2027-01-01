@@ -18,8 +18,17 @@ Flutter 클라이언트가 Firebase Analytics로 보내는 이벤트 키다. `ev
 | `report_viewed` | 주간 리포트 화면이 로드에 성공한 뒤, 그 화면 인스턴스마다 한 번. 로딩·실패 중에는 보내지 않음 | 없음 |
 | `search_screen_viewed` | 검색 화면(`/check`) 인스턴스마다 한 번 | `from_meal_record`: 식사 기록 흐름이면 `1`, 아니면 `0` |
 | `meal_record_failed` | 빈 이름으로 저장을 시작하지 못함(`empty_name`) 또는 저장 요청 실패(`request_failed`) | `reason`, `is_new_meal` (`1` 또는 `0`) |
+| `photo_screen_viewed` | 사진 인식 화면 인스턴스마다 한 번 | `from_meal_record` (`1` 또는 `0`) |
+| `photo_captured` | 사진 촬영 성공 | `from_meal_record` |
+| `photo_recognized` | 사진 인식이 끝날 때마다. 실패 포함 | `result`: `success`, `empty`, `error` / `candidate_count` |
+| `photo_candidate_selected` | 인식 후보를 골라 판정으로 이동 | `from_meal_record`, `rank`(1부터), `candidate_count` |
+| `photo_search_fallback` | 사진 인식 화면에서 직접 검색으로 이동 | `from_meal_record`, `after`: `candidates`, `failure` |
 
-판정 이벤트는 호출부에서 `food_name`도 넘기지만, 전송 전에 빠진다. `food_name`, `foodName`, `memo`, `email`과 `firebase_` / `google_` / `ga_` 접두 키는 보내지 않는다. 사용자 연결은 이벤트 파라미터가 아니라 `FirebaseAnalytics.setUserId`(`AuthSession.userId`)다.
+파라미터는 허용 목록 방식이다. 이벤트 열거형의 `allowedParams`에 있는 키만 보내고, 나머지는 `sanitizeAnalyticsParameters`가 전송 전에 버린다. 열거형에 없는 이벤트는 파라미터 없이 이름만 보낸다. 값의 내용은 검사하지 않으므로 허용된 키에 음식명·메모·이메일 같은 사용자 입력을 넣지 않는다.
+
+파라미터를 추가할 때는 `allowedParams`, `test/core/analytics/firebase_analytics_service_test.dart`의 표, 위 표를 함께 고친다. `allowedParams`에 등록하지 않으면 GA에 남지 않는다.
+
+사용자 연결은 이벤트 파라미터가 아니라 `FirebaseAnalytics.setUserId`(`AuthSession.userId`)다.
 
 ## 식사 기록과 판정
 
@@ -46,6 +55,8 @@ Flutter 클라이언트가 Firebase Analytics로 보내는 이벤트 키다. `ev
 | `symptom_response` | `lib/features/symptom/presentation/providers/symptom_write_controller.dart` |
 | `report_viewed` | `lib/features/weekly_report/presentation/screens/weekly_report_screen.dart` |
 | `search_screen_viewed` | `lib/features/food_check/presentation/screens/food_check_screen.dart` |
+| `photo_recognized` | `lib/features/food_recognition/data/food_recognition_providers.dart` |
+| `photo_screen_viewed`, `photo_captured`, `photo_candidate_selected`, `photo_search_fallback` | `lib/features/food_recognition/presentation/screens/food_recognition_screen.dart` |
 | 1회 기록 확인·저장(`claim`) | `lib/core/analytics/funnel_once_store.dart` |
 
 ## 오류 보고

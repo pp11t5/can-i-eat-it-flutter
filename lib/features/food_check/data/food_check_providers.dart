@@ -59,7 +59,7 @@ class VerdictController extends _$VerdictController {
       final repo = ref.read(foodRepositoryProvider);
       final verdict = await repo.judgeByText(text);
 
-      await _logVerdict(verdict, text);
+      await _logVerdict(verdict);
 
       return verdict;
     });
@@ -68,14 +68,13 @@ class VerdictController extends _$VerdictController {
   /// 등록 음식 externalId 로 판정한다 (by-id, 검색 결과 셀 탭 경로).
   ///
   /// GET /foods/{foodExternalId}/judgment
-  /// [displayName]: 로딩 중 표시용 음식명 (substitutes 등 서버 응답 전 임시값).
-  Future<void> judgeById(String foodExternalId, {String? displayName}) async {
+  Future<void> judgeById(String foodExternalId) async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
       final repo = ref.read(foodRepositoryProvider);
       final verdict = await repo.judgeById(foodExternalId);
 
-      await _logVerdict(verdict, displayName ?? foodExternalId);
+      await _logVerdict(verdict);
 
       return verdict;
     });
@@ -84,11 +83,8 @@ class VerdictController extends _$VerdictController {
   /// 성공 판정마다 [FunnelEvent.firstVerdictChecked]를 보낸다.
   /// 이 계정의 첫 성공만 [FunnelEvent.accountFirstVerdictChecked]를 추가로 보낸다.
   /// unknown 등급도 성공 응답이면 대상이다.
-  Future<void> _logVerdict(EatVerdict verdict, String foodLabel) async {
-    final params = {
-      'food_name': foodLabel,
-      'level': verdict.level.name,
-    };
+  Future<void> _logVerdict(EatVerdict verdict) async {
+    final params = {'level': verdict.level.name};
     final analytics = ref.read(analyticsServiceProvider);
     await analytics.logFunnel(
       FunnelEvent.firstVerdictChecked,

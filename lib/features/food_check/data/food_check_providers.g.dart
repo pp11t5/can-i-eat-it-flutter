@@ -32,7 +32,7 @@ final foodRepositoryProvider = AutoDisposeProvider<FoodRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef FoodRepositoryRef = AutoDisposeProviderRef<FoodRepository>;
-String _$verdictControllerHash() => r'74671d0a46e365bf9b11feee309f6da132837385';
+String _$verdictControllerHash() => r'4299ba9b68f4ad7006579e8bb4002d7cf49beb90';
 
 /// 판정 컨트롤러.
 ///
